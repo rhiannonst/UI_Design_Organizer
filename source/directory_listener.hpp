@@ -83,7 +83,14 @@ namespace directory {
     
                     size_t file_name_length = WideCharToMultiByte(CP_ACP, 0, change->FileName, change->FileNameLength / sizeof(WCHAR), file_name, MAX_PATH - 1, NULL, NULL);
                     file_name[file_name_length] = '\0';
-                    directory->action->apply_to(file_name);
+                    switch (change->Action) {
+                    case FILE_ACTION_ADDED:
+                    case FILE_ACTION_MODIFIED:
+                    case FILE_ACTION_RENAMED_NEW_NAME:
+                        directory->action->apply_to(file_name);
+                    default:
+                        break;
+                    }
                 } while (change->NextEntryOffset != 0);
                 delete[] file_name;
             }
