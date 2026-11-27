@@ -45,7 +45,6 @@ namespace directory {
             directory_info = reinterpret_cast<info*>(HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(info)));
             // directory_info = new info;
             directory_info->directory = source_handle;
-            directory_info->action = this;
         }
         // add a file matching rule
         void add_rule(rule* new_rule) {
@@ -56,14 +55,12 @@ namespace directory {
         // check a file against the rules
         void apply_to(std::string file) {
             std::cout << "applying rules to file " << file << "\n";
-            // something goes wrong here...
-            // seems like "this" might just be nonsense data, which is odd...
             std::cout << source << "\n";
             for (rule* rule : rules) {
                 std::cout << "trying rule\n";
                 if (rule->check(file)) {
                     std::cout << "match found, moving file\n";
-                    std::filesystem::rename(source + file, destination + file);
+                    std::filesystem::rename(source + "/" + file, destination + "/" + file);
                     return;
                 }
             }
@@ -128,6 +125,7 @@ namespace directory {
                         NULL
             ))}).first->second;
             if (new_action.directory_info->directory != INVALID_HANDLE_VALUE) {
+                new_action.directory_info->action = &new_action;
                 new_action.directory_info->overlap.hEvent = CreateEvent(NULL, true, false, NULL);
                 new_action.directory_info->notify_filter = notify_filter;
                 new_action.directory_info->watch_subtree = watch_subtree;
