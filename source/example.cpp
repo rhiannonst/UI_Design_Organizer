@@ -7,11 +7,18 @@
 // demonstration rule
 class regex_rule : public directory::rule {
 private:
+    std::string name;
     std::regex regex;
 public:
-    regex_rule(std::string regex) : regex(regex) {}
+    regex_rule(std::string regex) : name(regex), regex(regex) {}
     virtual bool check(std::string file) override {
         return std::regex_match(file, regex);
+    }
+    virtual void serialise(std::ofstream& output) override {
+        output
+            << "regexrule"
+            << name.length()
+            << name;
     }
 };
 
@@ -29,7 +36,7 @@ static inline directory::listener listener;
 
 int main() {
     listener.add_action("./move_from", "./move_to", false);
-    listener.actions.at("./move_from").add_rule(new regex_rule(".*"));
+    listener.actions.at("./move_from").add_rule(".*", new regex_rule(".*"));
 
     while (true) {
         listener.update();
