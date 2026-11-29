@@ -1,4 +1,4 @@
-#include "directory_listener.hpp"
+#include "directory_listener_IOCPTEST.hpp"
 #include <filesystem>
 #include <regex>
 #include <span>
@@ -67,10 +67,8 @@ static inline directory::listener listener;
 
 int main() {
     listener.add_action("./move_from", false);
-    listener.actions.at("./move_from").add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
-    listener.actions.at("./move_from").add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
+    listener.actions.at("./move_from")->add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
+    listener.actions.at("./move_from")->add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
 
-    while (true) {
-        listener.update();
-    }
+    while (true) {}
 }
