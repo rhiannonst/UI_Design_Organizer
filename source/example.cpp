@@ -1,25 +1,56 @@
 #include "directory_listener.hpp"
+#include <filesystem>
 #include <regex>
+#include <span>
 //#include <thread>
 
 // usage example
 
-// demonstration rule
+// changed filetype_rule to fit new format
+const std::string document_types[] = {
+    ".doc",
+    ".docx",
+    ".pdf",
+    ".txt",
+    ".rtf"
+};
+
+class filetype_rule : public directory::rule {
+private:
+    std::span<const std::string> types;
+    std::string destination;
+public:
+    filetype_rule(std::span<const std::string> types, std::string destination) : types(types), destination(destination) {}
+    virtual bool check(std::string file) override {
+        for (const std::string& type : types) {
+            if (file.ends_with(type)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    virtual void apply(std::string source, std::string file) override {
+        std::cout << "success! moving " + source + "/" + file + " to " + destination + "/" + file + "\n";
+        std::filesystem::rename(source + "/" + file, destination + "/" + file);
+    }
+    virtual void serialise(std::ofstream& output) override {}
+};
+
+
 class regex_rule : public directory::rule {
 private:
-    std::string name;
     std::regex regex;
+    std::string destination;
 public:
-    regex_rule(std::string regex) : name(regex), regex(regex) {}
+    regex_rule(std::string regex, std::string destination) : regex(regex), destination(destination) {}
     virtual bool check(std::string file) override {
-        return std::regex_match(file, regex);
+        return std::regex_search(file, regex);
     }
-    virtual void serialise(std::ofstream& output) override {
-        output
-            << "regexrule"
-            << name.length()
-            << name;
+    virtual void apply(std::string source, std::string file) override {
+        std::cout << "success! moving " + source + "/" + file + " to " + destination + "/" + file + "\n";
+        std::filesystem::rename(source + "/" + file, destination + "/" + file);
     }
+    virtual void serialise(std::ofstream& output) override {}
 };
 
 static inline directory::listener listener;
@@ -35,8 +66,9 @@ static inline directory::listener listener;
 
 
 int main() {
-    listener.add_action("./move_from", "./move_to", false);
-    listener.actions.at("./move_from").add_rule(".*", new regex_rule(".*"));
+    listener.add_action("./move_from", false);
+    listener.actions.at("./move_from").add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
+    listener.actions.at("./move_from").add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
 
     while (true) {
         listener.update();

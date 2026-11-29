@@ -26,6 +26,9 @@
     <layout class="QGridLayout" name="gridLayout">
      <item row="0" column="0">
       <widget class="QFrame" name="frame">
+       <property name="layoutDirection">
+        <enum>Qt::LayoutDirection::LeftToRight</enum>
+       </property>
        <property name="frameShape">
         <enum>QFrame::Shape::StyledPanel</enum>
        </property>
@@ -90,6 +93,26 @@
        <property name="placeholderText">
         <string>Select Run type</string>
        </property>
+       <item>
+        <property name="text">
+         <string>Now</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>New file created</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Download detected</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Schedule a time</string>
+        </property>
+       </item>
       </widget>
      </item>
      <item row="0" column="1">
@@ -123,7 +146,7 @@
          </rect>
         </property>
         <property name="layoutDirection">
-         <enum>Qt::LayoutDirection::RightToLeft</enum>
+         <enum>Qt::LayoutDirection::LeftToRight</enum>
         </property>
         <property name="placeholderText">
          <string>Category and Topic</string>
