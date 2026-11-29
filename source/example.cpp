@@ -36,7 +36,7 @@ public:
     virtual void serialise(std::ofstream& output) override {}
 };
 
-
+// example general purpose rule
 class regex_rule : public directory::rule {
 private:
     std::regex regex;

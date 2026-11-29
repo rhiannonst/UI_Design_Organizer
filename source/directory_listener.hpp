@@ -15,7 +15,7 @@ namespace directory {
         OVERLAPPED overlap;
         HANDLE directory;
         PTP_IO io;
-        alignas(DWORD) BYTE buffer[buffer_size];
+        alignas(FILE_NOTIFY_INFORMATION) BYTE buffer[buffer_size];
         DWORD notify_filter;
         BOOL watch_subtree;
         action* action;
@@ -58,26 +58,27 @@ namespace directory {
         static void CALLBACK callback(PTP_CALLBACK_INSTANCE instance, PVOID io_context, PVOID overlapped, ULONG result, ULONG_PTR bytes, PTP_IO io) {
             context* this_context = reinterpret_cast<context*>(io_context);
             if (result == ERROR_SUCCESS) {
-                PFILE_NOTIFY_INFORMATION change;
-                size_t offset = 0;
-                char* file_name = new char[MAX_PATH];
-                if (!bytes) return;
-                do {
-                    change = reinterpret_cast<PFILE_NOTIFY_INFORMATION>(this_context->buffer + offset);
-                    offset += change->NextEntryOffset;
-    
-                    size_t file_name_length = WideCharToMultiByte(CP_ACP, 0, change->FileName, change->FileNameLength / sizeof(WCHAR), file_name, MAX_PATH - 1, NULL, NULL);
-                    file_name[file_name_length] = '\0';
-                    switch (change->Action) {
-                    case FILE_ACTION_ADDED:
-                    case FILE_ACTION_MODIFIED:
-                    case FILE_ACTION_RENAMED_NEW_NAME:
-                        this_context->action->apply_to(file_name);
-                    default:
-                        break;
-                    }
-                } while (change->NextEntryOffset != 0);
-                delete[] file_name;
+                if (bytes) {
+                    PFILE_NOTIFY_INFORMATION change;
+                    size_t offset = 0;
+                    char* file_name = new char[MAX_PATH];
+                    do {
+                        change = reinterpret_cast<PFILE_NOTIFY_INFORMATION>(this_context->buffer + offset);
+                        offset += change->NextEntryOffset;
+        
+                        size_t file_name_length = WideCharToMultiByte(CP_ACP, 0, change->FileName, change->FileNameLength / sizeof(WCHAR), file_name, MAX_PATH - 1, NULL, NULL);
+                        file_name[file_name_length] = '\0';
+                        switch (change->Action) {
+                        case FILE_ACTION_ADDED:
+                        case FILE_ACTION_MODIFIED:
+                        case FILE_ACTION_RENAMED_NEW_NAME:
+                            this_context->action->apply_to(file_name);
+                        default:
+                            break;
+                        }
+                    } while (change->NextEntryOffset != 0);
+                    delete[] file_name;
+                }
             }
             ZeroMemory(&this_context->overlap, sizeof(this_context->overlap));
             this_context->action->update();
@@ -124,6 +125,7 @@ namespace directory {
             }
             new_context.watch_subtree = watch_subtree;
             new_context.notify_filter = notify_filter;
+            ZeroMemory(&new_context.overlap, sizeof(new_context.overlap));
             if (new_action->update() == false) {
                 throw std::runtime_error("failed at action update");
             }
@@ -133,7 +135,7 @@ namespace directory {
         void remove_action(std::string source) {
             action* this_action = actions.at(source);
             context& this_context = this_action->this_context;
-            CancelIoEx(this_context.io, &this_context.overlap);
+            CancelIoEx(this_context.directory, &this_context.overlap);
             WaitForThreadpoolIoCallbacks(this_context.io, true);
             CloseThreadpoolIo(this_context.io);
             CloseHandle(this_context.directory);
