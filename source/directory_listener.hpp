@@ -1,5 +1,4 @@
 #include <exception>
-#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -24,19 +23,18 @@ namespace directory {
     class rule {
     public:
         virtual bool check(std::string file) = 0;
+        virtual void apply(std::string source, std::string file) = 0;
         virtual void serialise(std::ofstream& output) = 0;
     };
     class action {
     public:
         std::string source;
-        std::string destination;
         std::unordered_map<std::string, rule*> rules;
 
         info* directory_info;
 
-        action(std::string source, std::string destination, HANDLE source_handle) : 
-        source(source), 
-        destination(destination) {
+        action(std::string source, HANDLE source_handle) : 
+        source(source) {
             directory_info = reinterpret_cast<info*>(HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(info)));
             // directory_info = new info;
             directory_info->directory = source_handle;
@@ -51,12 +49,15 @@ namespace directory {
         }
         // check a file against the rules
         void apply_to(std::string file) {
+            std::cout << "running check\n";
             for (std::pair<std::string, rule*> rule : rules) {
+                std::cout << "checking rule '" + rule.first + "'\n";
                 if (rule.second->check(file)) {
-                    std::filesystem::rename(source + "/" + file, destination + "/" + file);
+                    rule.second->apply(source, file);
                     return;
                 }
             }
+            std::cout << "no rules matched " + source + "/" + file + "\n";
         }
         // callback function
         static void CALLBACK callback(DWORD error, DWORD bytes, LPOVERLAPPED overlap) {
@@ -106,12 +107,11 @@ namespace directory {
         std::unordered_map<std::string, action> actions;
 
         // create an action for a specified folder
-        void add_action(std::string source, std::string destination, BOOL watch_subtree, DWORD notify_filter = FILE_NOTIFY_CHANGE_FILE_NAME) {
+        void add_action(std::string source, BOOL watch_subtree, DWORD notify_filter = FILE_NOTIFY_CHANGE_FILE_NAME) {
             action& new_action = actions.insert({
                 source,
                 action(
                     source,
-                    destination,
                     CreateFile(
                         source.c_str(), 
                         FILE_LIST_DIRECTORY,
@@ -163,8 +163,6 @@ namespace directory {
                 output
                     << action.second.source.length()
                     << action.second.source
-                    << action.second.destination.length()
-                    << action.second.destination
                     << action.second.directory_info->watch_subtree
                     << action.second.directory_info->notify_filter;
                 for (std::pair<std::string, rule*> rule : action.second.rules) {
