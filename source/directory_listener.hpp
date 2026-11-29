@@ -29,26 +29,27 @@ namespace directory {
     };
     class rule {
     public:
+        std::string destination;
+    public:
+        rule(std::string destination) : destination(destination) {}
         virtual bool check(std::string file) = 0;
     };
     class action {
     public:
         std::string source;
-        std::string destination;
         std::vector<rule*> rules;
 
         info* directory_info;
     public:
-        action(std::string source, std::string destination, HANDLE source_handle) : 
-        source(source), 
-        destination(destination) {
+        action(std::string source, HANDLE source_handle) :
+        source(source) {
             directory_info = reinterpret_cast<info*>(HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(info)));
             // directory_info = new info;
             directory_info->directory = source_handle;
         }
         // add a file matching rule
         void add_rule(rule* new_rule) {
-            std::cout << "adding rule to " << source << "\n";
+            std::cout << "adding rule: " << source << " -> " << new_rule->destination << "\n";
             rules.push_back(new_rule);
             std::cout << "added rule\n";
         }
@@ -60,7 +61,7 @@ namespace directory {
                 std::cout << "trying rule\n";
                 if (rule->check(file)) {
                     std::cout << "match found, moving file\n";
-                    std::filesystem::rename(source + "/" + file, destination + "/" + file);
+                    std::filesystem::rename(source + "/" + file, rule->destination + "/" + file);
                     return;
                 }
             }
@@ -115,13 +116,12 @@ namespace directory {
         std::unordered_map<std::string, action> actions;
     public:
         // create an action for a specified folder
-        void add_action(std::string source, std::string destination, BOOL watch_subtree, DWORD notify_filter = FILE_NOTIFY_CHANGE_FILE_NAME) {
-            std::cout << "adding new action: '" << source << "' -> '" << destination << "'\n";
+        void add_action(std::string source, BOOL watch_subtree, DWORD notify_filter = FILE_NOTIFY_CHANGE_FILE_NAME) {
+            std::cout << "adding new action: '" << source << "'\n";
             action& new_action = actions.insert({
                 source,
                 action(
                     source,
-                    destination,
                     CreateFile(
                         source.c_str(), 
                         FILE_LIST_DIRECTORY,
