@@ -81,7 +81,9 @@ namespace directory {
                 }
             }
             ZeroMemory(&this_context->overlap, sizeof(this_context->overlap));
-            this_context->action->update();
+            if (this_context->action->update() == false) {
+                CancelThreadpoolIo(this_context->io);
+            }
         }
         // update to reflect most recent folder changes
         bool update() {
