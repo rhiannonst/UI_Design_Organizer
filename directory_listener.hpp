@@ -112,7 +112,7 @@ namespace directory {
                 source,
                 action(
                     source,
-                    CreateFile(
+                    CreateFileA(
                         source.c_str(), 
                         FILE_LIST_DIRECTORY,
                         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
@@ -133,12 +133,14 @@ namespace directory {
                     HeapFree(GetProcessHeap(), NULL, new_action.directory_info);
                     // delete new_action.directory_info;
                     actions.erase(source);
-                    throw std::exception("action creation failed: couldn't read directory");
+                    throw std::runtime_error("action creation failed: couldn't read directory");
+                    //throw std::exception();
                 }
                 std::cout << "action created\n";
                 return;
             }
-            throw std::exception("action creation failed: couldn't obtain handle");
+            throw std::runtime_error("action creation failed: couldn't obtain handle");
+            //throw std::exception();
         }
         // remove an action for a specified folder
         void remove_action(std::string source) {

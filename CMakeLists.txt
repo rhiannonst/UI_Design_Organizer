@@ -6,7 +6,7 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 26) #was 17 changed to 26
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
@@ -17,12 +17,17 @@ set(PROJECT_SOURCES
         mainwindow.cpp
         mainwindow.h
         mainwindow.ui
+        #add files to sources list for QT compile to work
+
+
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     qt_add_executable(organizerV1
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
+        directory_listener.hpp
+
     )
 # Define target properties for Android with Qt 6 as:
 #    set_property(TARGET organizerV1 APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
@@ -43,6 +48,8 @@ else()
 endif()
 
 target_link_libraries(organizerV1 PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+
+target_compile_options(organizerV1 PRIVATE -UUNICODE -U_UNICODE)
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an

@@ -1,8 +1,8 @@
-#include "directory_listener.hpp"
+#include "../directory_listener.hpp"
 #include <filesystem>
 #include <regex>
 #include <span>
-//#include <thread>
+#include <thread>
 
 // usage example
 
@@ -57,20 +57,24 @@ static inline directory::listener listener;
 
 // you can use a seperate thread to not block the main thread.
 // useful for gui
-// void listener_function(directory::listener* listener) {
-//     while (true) {
-//         listener->update();
-//     }
-// }
-// static std::thread listener_thread(listener_function, &listener);
+/*
+void listener_function(directory::listener* listener) {
+    while (true) {
+        listener->update();
+    }
+}
+*/
 
-
+//
 int main() {
-    listener.add_action("./move_from", false);
-    listener.actions.at("./move_from").add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
-    listener.actions.at("./move_from").add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
+//void listener_start(directory::listener* listener) {
+    listener->add_action("./move_from", false);
+    listener->actions.at("./move_from").add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
+    listener->actions.at("./move_from").add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
+
+    //static std::thread listener_thread(listener_function, &listener);
 
     while (true) {
-        listener.update();
+        listener->update();
     }
 }

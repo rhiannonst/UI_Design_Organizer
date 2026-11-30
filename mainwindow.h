@@ -17,6 +17,11 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
 
+private slots:
+    void on_textEdit_textChanged();
+
+    void on_pushButton_run_clicked();
+
 private:
     Ui::MainWindow *ui;
 };

@@ -89,30 +89,59 @@
       </widget>
      </item>
      <item row="0" column="2">
-      <widget class="QComboBox" name="comboBox_3">
-       <property name="placeholderText">
-        <string>Select Run type</string>
+      <widget class="QFrame" name="frame_3">
+       <property name="frameShape">
+        <enum>QFrame::Shape::StyledPanel</enum>
        </property>
-       <item>
-        <property name="text">
-         <string>Now</string>
+       <property name="frameShadow">
+        <enum>QFrame::Shadow::Raised</enum>
+       </property>
+       <widget class="QLabel" name="label_3">
+        <property name="geometry">
+         <rect>
+          <x>0</x>
+          <y>0</y>
+          <width>126</width>
+          <height>19</height>
+         </rect>
         </property>
-       </item>
-       <item>
         <property name="text">
-         <string>New file created</string>
+         <string>Run</string>
         </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>Download detected</string>
+       </widget>
+       <widget class="QComboBox" name="comboBox_3">
+        <property name="geometry">
+         <rect>
+          <x>30</x>
+          <y>0</y>
+          <width>152</width>
+          <height>19</height>
+         </rect>
         </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>Schedule a time</string>
+        <property name="placeholderText">
+         <string>Select Run type</string>
         </property>
-       </item>
+        <item>
+         <property name="text">
+          <string>Now</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>New file created</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Download detected</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Schedule a time</string>
+         </property>
+        </item>
+       </widget>
       </widget>
      </item>
      <item row="0" column="1">
@@ -205,5 +234,54 @@
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
  <resources/>
- <connections/>
+ <connections>
+  <connection>
+   <sender>comboBox</sender>
+   <signal>activated(int)</signal>
+   <receiver>pushButton_run</receiver>
+   <slot>click()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>119</x>
+     <y>48</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>671</x>
+     <y>42</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>comboBox_2</sender>
+   <signal>activated(int)</signal>
+   <receiver>pushButton_run</receiver>
+   <slot>click()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>308</x>
+     <y>52</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>700</x>
+     <y>39</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>comboBox_3</sender>
+   <signal>activated(int)</signal>
+   <receiver>pushButton_run</receiver>
+   <slot>click()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>439</x>
+     <y>41</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>674</x>
+     <y>47</y>
+    </hint>
+   </hints>
+  </connection>
+ </connections>
 </ui>
