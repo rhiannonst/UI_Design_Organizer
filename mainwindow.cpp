@@ -9,8 +9,11 @@
 #include <regex>
 #include <span>
 #include <thread>
+#include <string>
 
 // usage example
+const char* env = std::getenv("USERPROFILE");//global username
+std::string envString(env);
 
 // changed filetype_rule to fit new format
 const std::string document_types[] = {
@@ -67,12 +70,27 @@ void listener_function(directory::listener* listener) {
     }
 }
 static std::thread listener_thread(listener_function, &listener); //defines the thread as global
+//directory::listener* listener, must be passed in as param of listener_start() when dispatching more than 1 listener.
 
 //to customize & dispatch on button click in different thread
-void listener_start(directory::listener* listener) {
-    listener->add_action("./move_from", false);
-    listener->actions.at("./move_from").add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
-    listener->actions.at("./move_from").add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
+bool listener_start(std::string filePath) {
+
+    //VALIDITY CHECK HERE!
+    std::filesystem::path testPath{filePath};
+    if(!std::filesystem::exists(testPath)) {
+        std::cout << "File directory does not exist" << std::endl;
+        return false;
+    }
+    if(!std::filesystem::is_directory(filePath)){
+        std::cout<< filePath + " is a invalid directory" << std::endl;
+        return false;
+    }
+
+    listener.add_action(filePath + "/move_from", false);
+    listener.actions.at(filePath + "/move_from").add_rule("move any .file", new regex_rule("\\.file", filePath + "/move_to"));
+    listener.actions.at(filePath + "/move_from").add_rule("move documents", new filetype_rule(document_types, filePath + "/move_to/documents"));
+
+    return true;
 }
 
 //keep around since know this one should always work, and if listener_start ever breaks deafult to test.
@@ -101,11 +119,19 @@ MainWindow::~MainWindow()
 void MainWindow::on_pushButton_run_clicked()
 {
     std::cout << "pushed Sort Btn" << std::endl;
+    std::string filePath = envString +"\\"+ ui->comboBox->currentText().toStdString();
+    //std::string filePath = "C:/Users/Rhiannon%20Thomson/" + ui->comboBox->currentText().toStdString();
     std::cout << ui->comboBox->currentText().toStdString()
         + ", " + ui->comboBox_2->currentText().toStdString()
         + ", " + ui->comboBox_3->currentText().toStdString() << std::endl;
 
-    listener_test();
+    if (listener_start(filePath) ) {
+        std::cout << "listener generated for "+filePath << std::endl;
+        //ui->pushButton_run->setPalette(); //set UI feedback
+    }
+    else{
+        std::cout << "Listener not generated for "+filePath << std::endl;
+    }
 }
 
 void MainWindow::on_textEdit_textChanged()
