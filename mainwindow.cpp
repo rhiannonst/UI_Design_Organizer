@@ -23,6 +23,14 @@ const std::string document_types[] = {
     ".txt",
     ".rtf"
 };
+const std::string image_types[]{
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".svg"
+};
 
 class filetype_rule : public directory::rule {
 private:
@@ -62,6 +70,9 @@ public:
     virtual void serialise(std::ofstream& output) override {}
 };
 
+//bool create_directories( const std::filesystem::path& p, std::error_code& ec );
+std::error_code ecDirExists;
+
 static inline directory::listener listener;
 
 void listener_function(directory::listener* listener) {
@@ -86,9 +97,15 @@ bool listener_start(std::string filePath) {
         return false;
     }
 
-    listener.add_action(filePath + "/move_from", false);
-    listener.actions.at(filePath + "/move_from").add_rule("move any .file", new regex_rule("\\.file", filePath + "/move_to"));
-    listener.actions.at(filePath + "/move_from").add_rule("move documents", new filetype_rule(document_types, filePath + "/move_to/documents"));
+    listener.add_action(filePath, false); //"/move_from", false);
+    if (listener.actions.contains("key")){
+        listener.actions.at(filePath + "/move_from").add_rule("move any .file", new regex_rule("\\.file", filePath + "/move_to"));
+        listener.actions.at(filePath + "/move_from").add_rule("move documents", new filetype_rule(document_types, filePath + "/move_to/documents"));
+    }
+
+    //single line to sort the entire document's / downloads folder into filetypes folders
+    std::filesystem::create_directory( filePath+"/images", ecDirExists);
+    listener.actions.at(filePath).add_rule("move images", new filetype_rule(image_types, filePath+"/images"));
 
     return true;
 }
@@ -96,9 +113,10 @@ bool listener_start(std::string filePath) {
 //keep around since know this one should always work, and if listener_start ever breaks deafult to test.
 void listener_test() {
     listener.add_action("./move_from", false);
-    listener.actions.at("./move_from").add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
-    listener.actions.at("./move_from").add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
-
+    if (listener.actions.contains("key")) {
+        listener.actions.at("./move_from").add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
+        listener.actions.at("./move_from").add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
+    }
     //static std::thread listener_thread(listener_function, &listener);
     std::cout << "Running Test Listener" << std::endl;
 }
@@ -134,8 +152,4 @@ void MainWindow::on_pushButton_run_clicked()
     }
 }
 
-void MainWindow::on_textEdit_textChanged()
-{
-
-}
 
