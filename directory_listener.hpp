@@ -109,7 +109,7 @@ namespace directory {
             action* new_action = new action(source);
             context& new_context = new_action->this_context;
             new_context.action = new_action;
-            new_context.directory = CreateFile(
+            new_context.directory = CreateFileA(
                 source.c_str(), 
                 FILE_LIST_DIRECTORY,
                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,

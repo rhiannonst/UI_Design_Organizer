@@ -23,7 +23,7 @@ const std::string document_types[] = {
     ".txt",
     ".rtf"
 };
-const std::string image_types[]{
+const std::string image_types[] = {
     ".png",
     ".jpg",
     ".jpeg",
@@ -46,14 +46,14 @@ public:
         }
         return false;
     }
-    virtual void apply(std::string source, std::string file) override {
+    virtual void apply(std::string source, std::string file, unsigned long action) override {
         std::cout << "success! moving " + source + "/" + file + " to " + destination + "/" + file + "\n";
         std::filesystem::rename(source + "/" + file, destination + "/" + file);
     }
     virtual void serialise(std::ofstream& output) override {}
 };
 
-
+// example general purpose rule
 class regex_rule : public directory::rule {
 private:
     std::regex regex;
@@ -63,24 +63,24 @@ public:
     virtual bool check(std::string file) override {
         return std::regex_search(file, regex);
     }
-    virtual void apply(std::string source, std::string file) override {
+    virtual void apply(std::string source, std::string file, unsigned long action) override {
         std::cout << "success! moving " + source + "/" + file + " to " + destination + "/" + file + "\n";
         std::filesystem::rename(source + "/" + file, destination + "/" + file);
     }
     virtual void serialise(std::ofstream& output) override {}
 };
 
+static inline directory::listener listener;
+
 //bool create_directories( const std::filesystem::path& p, std::error_code& ec );
 std::error_code ecDirExists;
 
-static inline directory::listener listener;
-
-void listener_function(directory::listener* listener) {
+/*void listener_function(directory::listener* listener) {
     while (true) {
         listener->update();
     }
-}
-static std::thread listener_thread(listener_function, &listener); //defines the thread as global
+}*/
+//static std::thread listener_thread(listener_function, &listener); //defines the thread as global
 //directory::listener* listener, must be passed in as param of listener_start() when dispatching more than 1 listener.
 
 //to customize & dispatch on button click in different thread
@@ -96,16 +96,20 @@ bool listener_start(std::string filePath) {
         std::cout<< filePath + " is a invalid directory" << std::endl;
         return false;
     }
+    directory::action* new_action= listener.add_action(filePath, false);
+    //listener.add_action(filePath, false); //"/move_from", false);
+    new_action->add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
 
-    listener.add_action(filePath, false); //"/move_from", false);
-    if (listener.actions.contains("key")){
+    std::filesystem::create_directory( filePath+"/images", ecDirExists);
+    new_action->add_rule("move documents", new filetype_rule(document_types, filePath+"/documents"));
+    /*if (listener.actions.contains("key")){
         listener.actions.at(filePath + "/move_from").add_rule("move any .file", new regex_rule("\\.file", filePath + "/move_to"));
         listener.actions.at(filePath + "/move_from").add_rule("move documents", new filetype_rule(document_types, filePath + "/move_to/documents"));
-    }
+    }*/
 
     //single line to sort the entire document's / downloads folder into filetypes folders
     std::filesystem::create_directory( filePath+"/images", ecDirExists);
-    listener.actions.at(filePath).add_rule("move images", new filetype_rule(image_types, filePath+"/images"));
+    new_action->add_rule("move images", new filetype_rule(image_types, filePath+"/images"));
 
     return true;
 }
@@ -114,8 +118,8 @@ bool listener_start(std::string filePath) {
 void listener_test() {
     listener.add_action("./move_from", false);
     if (listener.actions.contains("key")) {
-        listener.actions.at("./move_from").add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
-        listener.actions.at("./move_from").add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
+        listener.actions.at("./move_from")->add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
+        listener.actions.at("./move_from")->add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
     }
     //static std::thread listener_thread(listener_function, &listener);
     std::cout << "Running Test Listener" << std::endl;
