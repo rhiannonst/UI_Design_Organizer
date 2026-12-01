@@ -23,7 +23,7 @@ namespace directory {
     class rule {
     public:
         virtual bool check(std::string file) = 0;
-        virtual void apply(std::string source, std::string file) = 0;
+        virtual void apply(std::string source, std::string file, unsigned long action) = 0;
         virtual void serialise(std::ofstream& output) = 0;
     };
     class action {
@@ -42,13 +42,13 @@ namespace directory {
             rules.erase(name);
         }
         // check a file against the rules
-        void apply_to(std::string file) {
+        void apply_to(std::string file, unsigned long action) {
             std::cout << "running check\n";
             for (std::pair<std::string, rule*> pair : rules) {
                 std::cout << "checking rule '" + pair.first + "'\n";
                 rule* rule = pair.second;
                 if (rule->check(file)) {
-                    rule->apply(source, file);
+                    rule->apply(source, file, action);
                     return;
                 }
             }
@@ -72,7 +72,7 @@ namespace directory {
                         case FILE_ACTION_ADDED:
                         case FILE_ACTION_MODIFIED:
                         case FILE_ACTION_RENAMED_NEW_NAME:
-                            this_context->action->apply_to(file_name);
+                            this_context->action->apply_to(file_name, change->Action);
                         default:
                             break;
                         }
@@ -105,7 +105,7 @@ namespace directory {
         std::unordered_map<std::string, action*> actions;
 
         // create an action for a specified folder
-        void add_action(std::string source, BOOL watch_subtree, DWORD notify_filter = FILE_NOTIFY_CHANGE_FILE_NAME) {
+        action* add_action(std::string source, BOOL watch_subtree, DWORD notify_filter = FILE_NOTIFY_CHANGE_FILE_NAME) {
             action* new_action = new action(source);
             context& new_context = new_action->this_context;
             new_context.action = new_action;
@@ -132,6 +132,7 @@ namespace directory {
                 throw std::runtime_error("failed at action update");
             }
             actions.insert(std::make_pair(source, new_action));
+            return new_action;
         }
         // remove an action for a specified folder
         void remove_action(std::string source) {
@@ -156,6 +157,7 @@ namespace directory {
                 for (std::pair<std::string, rule*> rule : action->rules) {
                     rule.second->serialise(output);
                 }
+                
             }
         }
     };

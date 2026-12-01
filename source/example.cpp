@@ -29,7 +29,7 @@ public:
         }
         return false;
     }
-    virtual void apply(std::string source, std::string file) override {
+    virtual void apply(std::string source, std::string file, unsigned long action) override {
         std::cout << "success! moving " + source + "/" + file + " to " + destination + "/" + file + "\n";
         std::filesystem::rename(source + "/" + file, destination + "/" + file);
     }
@@ -46,7 +46,7 @@ public:
     virtual bool check(std::string file) override {
         return std::regex_search(file, regex);
     }
-    virtual void apply(std::string source, std::string file) override {
+    virtual void apply(std::string source, std::string file, unsigned long action) override {
         std::cout << "success! moving " + source + "/" + file + " to " + destination + "/" + file + "\n";
         std::filesystem::rename(source + "/" + file, destination + "/" + file);
     }
@@ -55,20 +55,10 @@ public:
 
 static inline directory::listener listener;
 
-// you can use a seperate thread to not block the main thread.
-// useful for gui
-// void listener_function(directory::listener* listener) {
-//     while (true) {
-//         listener->update();
-//     }
-// }
-// static std::thread listener_thread(listener_function, &listener);
-
-
 int main() {
-    listener.add_action("./move_from", false);
-    listener.actions.at("./move_from")->add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
-    listener.actions.at("./move_from")->add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
+    directory::action* new_action = listener.add_action("./move_from", false);
+    new_action->add_rule("move any .file", new regex_rule("\\.file", "./move_to"));
+    new_action->add_rule("move documents", new filetype_rule(document_types, "./move_to/documents"));
 
     while (true) {}
 }
